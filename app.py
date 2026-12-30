@@ -1,10 +1,21 @@
 import os
 import secrets
+from datetime import date
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_totals,
+    get_db,
+    get_expense_stats,
+    get_expenses_by_user,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # Without SECRET_KEY set, sessions end whenever the server restarts.
@@ -13,6 +24,27 @@ app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 with app.app_context():
     init_db()
     seed_db()
+
+
+# ------------------------------------------------------------------ #
+# Formatting                                                          #
+# ------------------------------------------------------------------ #
+
+def format_initials(name):
+    words = name.split()
+    # A one-word name gives one letter; otherwise first and last words.
+    picked = words[:1] + words[1:][-1:]
+    return "".join(word[0] for word in picked).upper()
+
+
+def format_member_since(created_at):
+    joined = date.fromisoformat(created_at[:10])
+    return f"{joined.day} {joined:%B %Y}"
+
+
+def format_expense_date(iso_date):
+    day = date.fromisoformat(iso_date)
+    return f"{day.day} {day:%b %Y}"
 
 
 # ------------------------------------------------------------------ #
@@ -75,50 +107,40 @@ def logout():
 
 @app.route("/profile")
 def profile():
-    if not session.get("user_id"):
+    user_id = session.get("user_id")
+    if not user_id:
         return redirect(url_for("login"))
 
-    # Hardcoded until Step 5 connects the database.
-    user = {
-        "initials": "DU",
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "member_since": "1 December 2026",
-    }
-    stats = {"total": 298.64, "count": 8, "top_category": "Bills"}
-    transactions = [
-        {"date": "28 Dec 2026", "description": "Groceries",
-         "category": "Food", "amount": 32.40},
-        {"date": "23 Dec 2026", "description": "Gift wrap",
-         "category": "Other", "amount": 15.00},
-        {"date": "18 Dec 2026", "description": "Clothes",
-         "category": "Shopping", "amount": 60.75},
-        {"date": "14 Dec 2026", "description": "Movie ticket",
-         "category": "Entertainment", "amount": 18.00},
-        {"date": "10 Dec 2026", "description": "Pharmacy",
-         "category": "Health", "amount": 25.00},
-        {"date": "7 Dec 2026", "description": "Electricity bill",
-         "category": "Bills", "amount": 89.99},
-        {"date": "4 Dec 2026", "description": "Fuel",
-         "category": "Transport", "amount": 45.00},
-        {"date": "1 Dec 2026", "description": "Lunch",
-         "category": "Food", "amount": 12.50},
-    ]
-    categories = [
-        {"name": "Bills", "total": 89.99},
-        {"name": "Shopping", "total": 60.75},
-        {"name": "Transport", "total": 45.00},
-        {"name": "Food", "total": 44.90},
-        {"name": "Health", "total": 25.00},
-        {"name": "Entertainment", "total": 18.00},
-        {"name": "Other", "total": 15.00},
-    ]
+    user = get_user_by_id(user_id)
+    if user is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    stats = get_expense_stats(user_id)
+    categories = get_category_totals(user_id)
 
     return render_template(
         "profile.html",
-        user=user,
-        stats=stats,
-        transactions=transactions,
+        user={
+            "initials": format_initials(user["name"]),
+            "name": user["name"],
+            "email": user["email"],
+            "member_since": format_member_since(user["created_at"]),
+        },
+        stats={
+            "total": stats["total"],
+            "count": stats["count"],
+            "top_category": categories[0]["name"] if categories else "—",
+        },
+        transactions=[
+            {
+                "date": format_expense_date(expense["date"]),
+                "description": expense["description"] or "—",
+                "category": expense["category"],
+                "amount": expense["amount"],
+            }
+            for expense in get_expenses_by_user(user_id)
+        ],
         categories=categories,
     )
 
