@@ -136,40 +136,49 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_expenses_by_user(user_id):
-    """Return all of a user's expenses, newest first."""
+def get_expenses_by_user(user_id, date_from=None, date_to=None):
+    """Return a user's expenses, newest first.
+
+    date_from and date_to are inclusive YYYY-MM-DD strings. Pass both to
+    filter, or neither for all time.
+    """
     conn = get_db()
     try:
         return conn.execute(
             "SELECT id, amount, category, date, description FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC",
-            (user_id,),
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date BETWEEN ? AND ?) "
+            "ORDER BY date DESC, id DESC",
+            (user_id, date_from, date_from, date_to),
         ).fetchall()
     finally:
         conn.close()
 
 
-def get_expense_stats(user_id):
+def get_expense_stats(user_id, date_from=None, date_to=None):
     """Return a row with the total amount and count of a user's expenses."""
     conn = get_db()
     try:
         return conn.execute(
             "SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ?",
-            (user_id,),
+            "FROM expenses WHERE user_id = ? "
+            "AND (? IS NULL OR date BETWEEN ? AND ?)",
+            (user_id, date_from, date_from, date_to),
         ).fetchone()
     finally:
         conn.close()
 
 
-def get_category_totals(user_id):
+def get_category_totals(user_id, date_from=None, date_to=None):
     """Return a user's total per category, largest first, ties by name."""
     conn = get_db()
     try:
         return conn.execute(
             "SELECT category AS name, SUM(amount) AS total FROM expenses "
-            "WHERE user_id = ? GROUP BY category ORDER BY total DESC, name",
-            (user_id,),
+            "WHERE user_id = ? "
+            "AND (? IS NULL OR date BETWEEN ? AND ?) "
+            "GROUP BY category ORDER BY total DESC, name",
+            (user_id, date_from, date_from, date_to),
         ).fetchall()
     finally:
         conn.close()

@@ -1,6 +1,7 @@
+import calendar
 import os
 import secrets
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -45,6 +46,59 @@ def format_member_since(created_at):
 def format_expense_date(iso_date):
     day = date.fromisoformat(iso_date)
     return f"{day.day} {day:%b %Y}"
+
+
+# ------------------------------------------------------------------ #
+# Date filter                                                         #
+# ------------------------------------------------------------------ #
+
+def parse_date_range(from_text, to_text):
+    """Return (date_from, date_to, error) for the two query values.
+
+    Dates come back as YYYY-MM-DD. Both are None, meaning all time, if either
+    value is missing or malformed, or if the range is reversed.
+    """
+    try:
+        # Normalised, so that 2026-3-1 compares correctly as text.
+        date_from, date_to = (
+            datetime.strptime(text, "%Y-%m-%d").date().isoformat()
+            for text in (from_text, to_text)
+        )
+    except ValueError:
+        return None, None, None
+
+    if date_from > date_to:
+        return None, None, "Start date must be before end date."
+
+    return date_from, date_to, None
+
+
+def months_before(day, months):
+    """Return the same day some months earlier, clamped to the month's end."""
+    year, month_index = divmod(day.year * 12 + day.month - 1 - months, 12)
+    month = month_index + 1
+    last_day = calendar.monthrange(year, month)[1]
+    return date(year, month, min(day.day, last_day))
+
+
+def date_presets(today):
+    """Return the preset ranges as of the given day."""
+    month_start = today.replace(day=1)
+    next_month = (month_start + timedelta(days=32)).replace(day=1)
+    ranges = [
+        ("This Month", month_start, next_month - timedelta(days=1)),
+        ("Last 3 Months", months_before(today, 3), today),
+        ("Last 6 Months", months_before(today, 6), today),
+        ("All Time", None, None),
+    ]
+    return [
+        {
+            "label": label,
+            "date_from": start.isoformat() if start else None,
+            "date_to": end.isoformat() if end else None,
+        }
+        for label, start, end in ranges
+    ]
 
 
 # ------------------------------------------------------------------ #
@@ -116,8 +170,28 @@ def profile():
         session.clear()
         return redirect(url_for("login"))
 
-    stats = get_expense_stats(user_id)
-    categories = get_category_totals(user_id)
+    date_from, date_to, error = parse_date_range(
+        request.args.get("date_from", "").strip(),
+        request.args.get("date_to", "").strip(),
+    )
+    if error:
+        flash(error)
+
+    presets = date_presets(date.today())
+    # Two presets can cover the same range, so only the first is highlighted.
+    active = next(
+        (
+            p
+            for p in presets
+            if (p["date_from"], p["date_to"]) == (date_from, date_to)
+        ),
+        None,
+    )
+    for preset in presets:
+        preset["active"] = preset is active
+
+    stats = get_expense_stats(user_id, date_from, date_to)
+    categories = get_category_totals(user_id, date_from, date_to)
 
     return render_template(
         "profile.html",
@@ -139,9 +213,18 @@ def profile():
                 "category": expense["category"],
                 "amount": expense["amount"],
             }
-            for expense in get_expenses_by_user(user_id)
+            for expense in get_expenses_by_user(user_id, date_from, date_to)
         ],
         categories=categories,
+        date_filter={
+            "date_from": date_from,
+            "date_to": date_to,
+            "presets": presets,
+            "custom": active is None,
+        },
+        empty_message=(
+            "No expenses in this date range" if date_from else "No expenses yet"
+        ),
     )
 
 
