@@ -17,9 +17,9 @@
             <div class="auth-success">Account created. Please sign in.</div>
             {% endif %}
 
-            {% if error %}
-            <div class="auth-error">{{ error }}</div>
-            {% endif %}
+            {% for message in get_flashed_messages() %}
+            <div class="auth-error">{{ message }}</div>
+            {% endfor %}
 
             <form method="POST" action="{{ url_for('login') }}">
                 <div class="form-group">
