@@ -21,6 +21,10 @@
             <div class="nav-links">
                 {% if session.get('user_id') %}
                 <a href="{{ url_for('profile') }}" class="nav-account nav-user">{{ session.get('user_name', 'Profile') }}</a>
+                <a href="{{ url_for('add_expense') }}" class="nav-account nav-add" title="Add Expense">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    <span class="nav-add-text">Add Expense</span>
+                </a>
                 <a href="{{ url_for('logout') }}" class="nav-account">Sign out</a>
                 {% else %}
                 <a href="{{ url_for('login') }}">Sign in</a>

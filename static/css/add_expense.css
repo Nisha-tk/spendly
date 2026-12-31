@@ -1,0 +1,53 @@
+/* Add-expense page. Shared form styles come from style.css. */
+
+.expense-header { text-align: left; margin-bottom: 1.5rem; }
+
+.expense-error {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.expense-amount { position: relative; }
+
+.expense-currency {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    transform: translateY(-50%);
+    font-size: 1.5rem;
+    color: var(--ink-muted);
+}
+
+.expense-amount .form-input {
+    padding-left: 2.5rem;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.expense-help {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+}
+
+.expense-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.expense-cancel {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+.expense-cancel:hover { color: var(--ink); }
+
+@media (max-width: 600px) {
+    .expense-container .auth-card { padding: 1.5rem; }
+}
