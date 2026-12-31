@@ -13,8 +13,8 @@ must respect the active date filter.
 ## Depends on
 - Step 1: Database setup (`expenses` table with a `date` column must exist)
 - Step 4: Profile page UI (template with all four sections must exist)
-- Step 5: Backend connection (`get_summary_stats`, `get_recent_transactions`,
-  `get_category_breakdown` in `database/queries.py` must exist and be wired to
+- Step 5: Backend connection (`get_expense_stats`, `get_expenses_by_user`,
+  `get_category_totals` in `database/db.py` must exist and be wired to
   the `/profile` route)
 
 ## Routes
@@ -49,14 +49,14 @@ supports `BETWEEN` comparison in SQLite.
     `request.args`; validate they are well-formed ISO dates; pass them to each
     query helper; pass the validated values back to the template so the filter
     bar can reflect the active state
-- `database/queries.py`
-  - `get_summary_stats(user_id, date_from=None, date_to=None)` — add optional
+- `database/db.py`
+  - `get_expense_stats(user_id, date_from=None, date_to=None)` — add optional
     date-range params; when both are provided, add `AND date BETWEEN ? AND ?`
     to the `expenses` queries
-  - `get_recent_transactions(user_id, limit=10, date_from=None, date_to=None)` —
-    same pattern; ordering and limit remain unchanged
-  - `get_category_breakdown(user_id, date_from=None, date_to=None)` — same
-    pattern; percentage recalculation logic remains unchanged
+  - `get_expenses_by_user(user_id, date_from=None, date_to=None)` —
+    same pattern; ordering remains unchanged
+  - `get_category_totals(user_id, date_from=None, date_to=None)` — same
+    pattern
 - `templates/profile.html` — add filter bar (see Templates section)
 - `static/css/profile.css` — add styles for the filter bar and active-preset
   button state using CSS variables only

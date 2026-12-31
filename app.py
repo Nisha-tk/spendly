@@ -4,7 +4,7 @@ import os
 import secrets
 from datetime import date, datetime, timedelta
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
 from database.db import (
@@ -12,6 +12,7 @@ from database.db import (
     create_user,
     get_category_totals,
     get_db,
+    get_expense_by_id,
     get_expense_stats,
     get_expenses_by_user,
     get_user_by_email,
@@ -19,6 +20,7 @@ from database.db import (
     init_db,
     insert_expense,
     seed_db,
+    update_expense,
 )
 
 MIN_AMOUNT = 0.01
@@ -259,6 +261,7 @@ def profile():
         },
         transactions=[
             {
+                "id": expense["id"],
                 "date": format_expense_date(expense["date"]),
                 "description": expense["description"] or "—",
                 "category": expense["category"],
@@ -313,9 +316,45 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(user_id) is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    expense = get_expense_by_id(id, user_id)
+    if expense is None:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template(
+            "edit_expense.html",
+            expense_id=id,
+            categories=CATEGORIES,
+            form={
+                "amount": f"{expense['amount']:.2f}",
+                "category": expense["category"],
+                "date": expense["date"],
+                "description": expense["description"] or "",
+            },
+        )
+
+    values, error = parse_expense_form(request.form)
+    if error:
+        return render_template(
+            "edit_expense.html",
+            expense_id=id,
+            categories=CATEGORIES,
+            form=request.form,
+            error=error,
+        )
+
+    update_expense(id, user_id, **values)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")

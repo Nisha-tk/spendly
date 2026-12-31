@@ -5,7 +5,7 @@ Step 7 lets a logged-in user submit a new expense through a dedicated form page
 at `/expenses/add`. The route already exists as a GET placeholder; this step
 upgrades it to a full GET + POST handler, inserts validated data into the
 `expenses` table, and redirects back to the profile page on success. A reusable
-`insert_expense` query helper is added to `database/queries.py`. An "Add Expense"
+`insert_expense` query helper is added to `database/db.py`. An "Add Expense"
 button is added to `profile.html` so users can navigate to the form.
 
 ## Depends on
@@ -42,7 +42,7 @@ No database changes. The `expenses` table already has all required columns:
 - `app.py` — replace the GET-only placeholder at `/expenses/add` with a GET+POST handler:
   - GET: render `add_expense.html` (redirect to login if not authenticated)
   - POST: read form fields, validate, call `insert_expense`, redirect to `/profile`
-- `database/queries.py` — add `insert_expense(user_id, amount, category, date, description)`
+- `database/db.py` — add `insert_expense(user_id, amount, category, date, description)`
 - `templates/profile.html` — add "Add Expense" button
 
 ## Files to create
