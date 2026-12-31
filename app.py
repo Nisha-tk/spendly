@@ -1,4 +1,5 @@
 import calendar
+import math
 import os
 import secrets
 from datetime import date, datetime, timedelta
@@ -7,6 +8,7 @@ from flask import Flask, flash, redirect, render_template, request, session, url
 from werkzeug.security import check_password_hash
 
 from database.db import (
+    CATEGORIES,
     create_user,
     get_category_totals,
     get_db,
@@ -15,8 +17,13 @@ from database.db import (
     get_user_by_email,
     get_user_by_id,
     init_db,
+    insert_expense,
     seed_db,
 )
+
+MIN_AMOUNT = 0.01
+MAX_AMOUNT = 10_000_000
+MAX_DESCRIPTION_LENGTH = 200
 
 app = Flask(__name__)
 # Without SECRET_KEY set, sessions end whenever the server restarts.
@@ -99,6 +106,50 @@ def date_presets(today):
         }
         for label, start, end in ranges
     ]
+
+
+# ------------------------------------------------------------------ #
+# Expense form                                                        #
+# ------------------------------------------------------------------ #
+
+def parse_expense_form(form):
+    """Return (values, error) for a submitted expense.
+
+    values matches the arguments of insert_expense, and is None on an error.
+    """
+    try:
+        amount = float(form.get("amount", ""))
+    except ValueError:
+        return None, "Enter an amount as a number."
+
+    # float() also accepts "nan" and "inf".
+    if not math.isfinite(amount):
+        return None, "Enter an amount as a number."
+
+    amount = round(amount, 2)
+    if not MIN_AMOUNT <= amount <= MAX_AMOUNT:
+        return None, "Amount must be between ₹0.01 and ₹10,000,000."
+
+    category = form.get("category", "")
+    if category not in CATEGORIES:
+        return None, "Choose a category from the list."
+
+    try:
+        day = datetime.strptime(form.get("date", "").strip(), "%Y-%m-%d")
+    except ValueError:
+        return None, "Enter a valid date."
+
+    description = form.get("description", "").strip()
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return None, "Description must be 200 characters or fewer."
+
+    values = {
+        "amount": amount,
+        "category": category,
+        "date": day.date().isoformat(),
+        "description": description or None,
+    }
+    return values, None
 
 
 # ------------------------------------------------------------------ #
@@ -232,9 +283,34 @@ def profile():
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
 
-@app.route("/expenses/add")
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(user_id) is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            form={"date": date.today().isoformat()},
+        )
+
+    values, error = parse_expense_form(request.form)
+    if error:
+        return render_template(
+            "add_expense.html",
+            categories=CATEGORIES,
+            form=request.form,
+            error=error,
+        )
+
+    insert_expense(user_id, **values)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")

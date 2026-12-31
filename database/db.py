@@ -8,6 +8,16 @@ from werkzeug.security import generate_password_hash
 
 DB_PATH = Path(__file__).resolve().parent.parent / "expense_tracker.db"
 
+CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+
 
 def get_db():
     """Return a connection with named-column rows and foreign keys enforced."""
@@ -132,6 +142,24 @@ def get_user_by_id(user_id):
             "SELECT id, name, email, created_at FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
+    finally:
+        conn.close()
+
+
+def insert_expense(user_id, amount, category, date, description):
+    """Insert an expense and return the new id.
+
+    date is a YYYY-MM-DD string; description may be None.
+    """
+    conn = get_db()
+    try:
+        with conn:
+            return conn.execute(
+                "INSERT INTO expenses "
+                "(user_id, amount, category, date, description) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, amount, category, date, description),
+            ).lastrowid
     finally:
         conn.close()
 
