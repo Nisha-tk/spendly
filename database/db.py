@@ -164,6 +164,38 @@ def insert_expense(user_id, amount, category, date, description):
         conn.close()
 
 
+def get_expense_by_id(expense_id, user_id):
+    """Return the user's expense with this id, or None."""
+    # sqlite3 raises OverflowError past a signed 64-bit id.
+    if expense_id >= 2**63:
+        return None
+
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update the user's expense. Another user's expense is left unchanged."""
+    conn = get_db()
+    try:
+        with conn:
+            conn.execute(
+                "UPDATE expenses "
+                "SET amount = ?, category = ?, date = ?, description = ? "
+                "WHERE id = ? AND user_id = ?",
+                (amount, category, date, description, expense_id, user_id),
+            )
+    finally:
+        conn.close()
+
+
 def get_expenses_by_user(user_id, date_from=None, date_to=None):
     """Return a user's expenses, newest first.
 
