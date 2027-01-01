@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash
 from database.db import (
     CATEGORIES,
     create_user,
+    delete_expense as delete_expense_row,
     get_category_totals,
     get_db,
     get_expense_by_id,
@@ -160,6 +161,12 @@ def parse_expense_form(form):
 
 @app.route("/")
 def landing():
+    user_id = session.get("user_id")
+    if user_id:
+        if get_user_by_id(user_id) is not None:
+            return redirect(url_for("profile"))
+        session.clear()
+
     return render_template("landing.html")
 
 
@@ -203,7 +210,7 @@ def login():
     session.clear()
     session["user_id"] = user["id"]
     session["user_name"] = user["name"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 @app.route("/logout")
@@ -357,9 +364,21 @@ def edit_expense(id):
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/delete")
+@app.route("/expenses/<int:id>/delete", methods=["POST"])
 def delete_expense(id):
-    return "Delete expense — coming in Step 9"
+    user_id = session.get("user_id")
+    if not user_id:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(user_id) is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    if get_expense_by_id(id, user_id) is None:
+        abort(404)
+
+    delete_expense_row(id, user_id)
+    return redirect(url_for("profile"))
 
 
 if __name__ == "__main__":

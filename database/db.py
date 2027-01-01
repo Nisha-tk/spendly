@@ -196,6 +196,23 @@ def update_expense(expense_id, user_id, amount, category, date, description):
         conn.close()
 
 
+def delete_expense(expense_id, user_id):
+    """Delete the user's expense. Another user's expense is left unchanged."""
+    # sqlite3 raises OverflowError past a signed 64-bit id.
+    if expense_id >= 2**63:
+        return
+
+    conn = get_db()
+    try:
+        with conn:
+            conn.execute(
+                "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            )
+    finally:
+        conn.close()
+
+
 def get_expenses_by_user(user_id, date_from=None, date_to=None):
     """Return a user's expenses, newest first.
 

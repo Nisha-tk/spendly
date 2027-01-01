@@ -11,16 +11,21 @@ Spendly is a lightweight personal expense tracker built with Flask and SQLite.
 spendly/
 ├── app.py              # All routes — single file, no blueprints
 ├── database/
-│   └── db.py           # SQLite helpers: get_db(), init_db(), seed_db()
+│   └── db.py           # All SQLite helpers: connection, setup, user and expense queries
 ├── templates/
 │   ├── base.html       # Shared layout — all templates must extend this
 │   └── *.html          # One template per page
 ├── static/
 │   ├── css/
 │   │   ├── style.css       # Global styles
-│   │   └── landing.css     # Landing-page-only styles
+│   │   └── *.css           # Page-specific styles (profile, add_expense)
 │   └── js/
 │       └── main.js         # Vanilla JS only
+├── tests/              # pytest; fixtures in conftest.py use a temporary database
+├── .claude/
+│   ├── specs/          # One spec per step
+│   ├── plans/          # One plan per step (not committed)
+│   └── agents/         # spendly-test-writer: writes tests from a spec
 └── requirements.txt
 ```
 
@@ -36,7 +41,7 @@ spendly/
 
 - Python: PEP 8, snake_case for all variables and functions
 - Templates: Jinja2 with `url_for()` for every internal link — never hardcode URLs
-- Route functions: one responsibility only — fetch data, render template, done
+- Route functions: one responsibility only — fetch or save data, then render or redirect
 - DB queries: always use parameterized queries (`?` placeholders) — never f-strings in SQL
 - Error handling: use `abort()` for HTTP errors, not bare `return "error string"`
 
@@ -93,12 +98,12 @@ pytest -s
 | Route | Status |
 |---|---|
 | `GET /` | Implemented — renders `landing.html` |
-| `GET /register` | Implemented — renders `register.html` |
-| `GET /login` | Implemented — renders `login.html` |
-| `GET /logout` | Stub — Step 3 |
-| `GET /profile` | Stub — Step 4 |
-| `GET /expenses/add` | Stub — Step 7 |
-| `GET /expenses/<id>/edit` | Stub — Step 8 |
+| `GET, POST /register` | Implemented — renders `register.html` |
+| `GET, POST /login` | Implemented — renders `login.html` |
+| `GET /logout` | Implemented — clears the session and redirects |
+| `GET /profile` | Implemented — renders `profile.html`, with date filter |
+| `GET, POST /expenses/add` | Implemented — renders `add_expense.html` |
+| `GET, POST /expenses/<id>/edit` | Implemented — renders `edit_expense.html` |
 | `GET /expenses/<id>/delete` | Stub — Step 9 |
 
 **Do not implement a stub route unless the active task explicitly targets that step.**
@@ -107,11 +112,11 @@ pytest -s
 
 ## Warnings and things to avoid
 
-- **Never use raw string returns for stub routes** once a step is implemented — always render a template
+- **Never use raw string returns** once a step is implemented — render a template or redirect
 - **Never hardcode URLs** in templates — always use `url_for()`
 - **Never put DB logic in route functions** — it belongs in `database/db.py`
 - **Never install new packages** mid-feature without flagging it — keep `requirements.txt` in sync
 - **Never use JS frameworks** — the frontend is intentionally vanilla
-- **`database/db.py` is currently empty** — do not assume helpers exist until the step that implements them
+- **There is no `database/queries.py`** — some older plans or notes may mention it; all query helpers live in `database/db.py`
 - **FK enforcement is manual** — SQLite foreign keys are off by default; `get_db()` must run `PRAGMA foreign_keys = ON` on every connection
 - The app runs on **port 5001**, not the Flask default 5000 — don't change this

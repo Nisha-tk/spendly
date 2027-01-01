@@ -446,7 +446,7 @@ def test_profile_has_add_expense_link_in_page_and_navbar(signed_in):
     assert sorted(found) == [False, True]
 
 
-@pytest.mark.parametrize("path", ["/", "/expenses/add"])
+@pytest.mark.parametrize("path", ["/expenses/add"])
 def test_navbar_shows_add_expense_on_other_pages_when_logged_in(
     signed_in, path
 ):
