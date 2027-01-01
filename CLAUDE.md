@@ -97,14 +97,14 @@ pytest -s
 
 | Route | Status |
 |---|---|
-| `GET /` | Implemented — renders `landing.html` |
+| `GET /` | Implemented — renders `landing.html`; signed-in users are redirected to `/profile` |
 | `GET, POST /register` | Implemented — renders `register.html` |
-| `GET, POST /login` | Implemented — renders `login.html` |
+| `GET, POST /login` | Implemented — renders `login.html`; success redirects to `/profile` |
 | `GET /logout` | Implemented — clears the session and redirects |
 | `GET /profile` | Implemented — renders `profile.html`, with date filter |
 | `GET, POST /expenses/add` | Implemented — renders `add_expense.html` |
 | `GET, POST /expenses/<id>/edit` | Implemented — renders `edit_expense.html` |
-| `GET /expenses/<id>/delete` | Stub — Step 9 |
+| `POST /expenses/<id>/delete` | Implemented — deletes the expense and redirects to `/profile` |
 
 **Do not implement a stub route unless the active task explicitly targets that step.**
 
